@@ -3,11 +3,21 @@
 import asyncio
 import json
 import re
+import threading
+from collections.abc import AsyncIterator
 from pathlib import Path
 
+import pytest
+from likho.transcription.v1 import transcription_pb2
+
+from likho_ml import evaluation, scoring
 from likho_ml.events import MODEL_CHOSEN, NullPublisher, subject_of
 from likho_ml.health import start_health_server
 from likho_ml.ids import new_id
+from likho_ml.models import GoldItemRow
+from likho_ml.scoring import Scores
+from likho_ml.settings import Settings
+from likho_ml.transcripts import Text, TranscriptionClient
 
 ULID = re.compile(r"^mdl_[0-9A-HJKMNP-TV-Z]{26}$")
 
@@ -61,6 +71,82 @@ async def test_health_ready_and_metrics() -> None:
     finally:
         server.close()
         await server.wait_closed()
+
+
+class _Session:
+    def __init__(self) -> None:
+        self.merged: list[object] = []
+
+    async def __aenter__(self) -> "_Session":
+        return self
+
+    async def __aexit__(self, *args: object) -> None:
+        pass
+
+    def begin(self) -> "_Session":
+        return self
+
+    async def merge(self, row: object) -> None:
+        self.merged.append(row)
+
+
+async def test_scoring_runs_off_the_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    loop_thread = threading.current_thread()
+    scored_in: list[threading.Thread] = []
+
+    def fake_score(*texts: str) -> Scores:
+        scored_in.append(threading.current_thread())
+        return scoring.score(*texts)
+
+    monkeypatch.setattr(evaluation, "score", fake_score)
+    hypothesis = Text("trn_1", 1, "नमस्ते", "namaste", 1, "hi", 10.0, 5.0)
+
+    class Transcripts:
+        async def evaluate(self, *args: str) -> Text:
+            return hypothesis
+
+    session = _Session()
+    evaluations = evaluation.Evaluations(
+        lambda: session,  # type: ignore[arg-type]
+        None,  # type: ignore[arg-type]
+        None,  # type: ignore[arg-type]
+        Transcripts(),  # type: ignore[arg-type]
+        NullPublisher(),
+    )
+    item = GoldItemRow(
+        recording_id="rec_1",
+        media_id="med_1",
+        workspace_id="wsp_1",
+        transcript_id="trn_0",
+        reference_script="नमस्ते",
+        reference_roman="namaste",
+        audio_seconds=10.0,
+    )
+    row = await evaluations._item("evl_1", item, "faster-whisper/small")
+    assert row.error == "" and row.wer_script == 0.0
+    assert scored_in and scored_in[0] is not loop_thread
+
+
+async def test_an_evaluation_transcription_has_a_deadline() -> None:
+    client = TranscriptionClient("127.0.0.1:9", 10.0, transcribe_timeout_seconds=42.0)
+    asked: list[float | None] = []
+    completed = transcription_pb2.TranscribeResponse(completed=transcription_pb2.Transcript(id="trn_1"))
+
+    async def stream() -> AsyncIterator[transcription_pb2.TranscribeResponse]:
+        yield completed
+
+    class Stub:
+        def Transcribe(self, request: object, timeout: float | None = None) -> object:  # noqa: N802
+            asked.append(timeout)
+            return stream()
+
+    client._stub = Stub()
+    try:
+        text = await client.evaluate("rec_1", "med_1", "wsp_1", "faster-whisper/small")
+    finally:
+        await client.close()
+    assert asked == [42.0] and text.transcript_id == "trn_1"
+    assert Settings().transcribe_timeout_seconds > Settings().rpc_timeout_seconds
 
 
 def test_the_example_events_match_the_service() -> None:
