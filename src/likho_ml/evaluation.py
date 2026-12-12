@@ -210,7 +210,10 @@ class Evaluations:
             hypothesis = await self._transcripts.evaluate(
                 item.recording_id, item.media_id, item.workspace_id, registry_id
             )
-            scores = score(item.reference_script, hypothesis.script, item.reference_roman, hypothesis.roman)
+            # The edit distance is O(n·m) in pure Python: seconds for a long call, so off the event loop.
+            scores = await asyncio.to_thread(
+                score, item.reference_script, hypothesis.script, item.reference_roman, hypothesis.roman
+            )
             row.wer_script, row.cer_script = scores.script.wer, scores.script.cer
             row.wer_roman, row.cer_roman = scores.roman.wer, scores.roman.cer
             row.counts = json.dumps({"script": vars(scores.script), "roman": vars(scores.roman)})

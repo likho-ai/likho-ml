@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     # likho-transcription: the lines of corrected transcripts (audio spans and both layers).
     transcription_grpc_addr: str = "localhost:5020"
     rpc_timeout_seconds: float = 10.0
+    # How long one evaluation's transcription of a gold recording may take (the whole stream).
+    transcribe_timeout_seconds: float = 3600.0
 
     # Keep people's corrections as training examples (likho.transcript.corrected, stream LIKHO_KEEP).
     consumers_enabled: bool = True

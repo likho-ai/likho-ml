@@ -75,7 +75,9 @@ async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
     registry = Registry(sessions, publisher)
     await registry.seed(settings.seed_model_ids)
     training = TrainingStore(sessions)
-    transcripts = TranscriptionClient(settings.transcription_grpc_addr, settings.rpc_timeout_seconds)
+    transcripts = TranscriptionClient(
+        settings.transcription_grpc_addr, settings.rpc_timeout_seconds, settings.transcribe_timeout_seconds
+    )
 
     keeping: asyncio.Task[None] | None = None
     if settings.consumers_enabled and publisher.connected:

@@ -20,10 +20,11 @@ class LineNotFoundError(Exception):
 
 
 class TranscriptionClient:
-    def __init__(self, address: str, timeout_seconds: float = 10.0) -> None:
+    def __init__(self, address: str, timeout_seconds: float = 10.0, transcribe_timeout_seconds: float = 3600.0) -> None:
         self._channel = grpc.aio.insecure_channel(address)
         self._stub = transcription_pb2_grpc.TranscriptionServiceStub(self._channel)
         self._timeout = timeout_seconds
+        self._transcribe_timeout = transcribe_timeout_seconds
 
     async def line(self, transcript_id: str, index: int) -> Line:
         """A line of a transcript version. LineNotFoundError when it is gone; other errors are transient."""
@@ -76,7 +77,7 @@ class TranscriptionClient:
             evaluation=True,
         )
         completed = None
-        async for reply in self._stub.Transcribe(request):
+        async for reply in self._stub.Transcribe(request, timeout=self._transcribe_timeout):
             if reply.WhichOneof("event") == "completed":
                 completed = reply.completed
         if completed is None:

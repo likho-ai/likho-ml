@@ -30,7 +30,7 @@ _ROMAN_FOLDS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"q"), "k"),
     (re.compile(r"ph"), "f"),
     (re.compile(r"([^aeiou])h\b"), r"\1"),  # a trailing aspirate: "sath" / "sat"
-    (re.compile(r"(.)\1+"), r"\1"),  # any doubled letter: "acchha" / "achha"
+    (re.compile(r"([^\W\d_])\1+"), r"\1"),  # any doubled letter: "acchha" / "achha" (not digits: "100")
 )
 
 

@@ -36,6 +36,12 @@ def test_roman_normalising_forgives_spelling_variants() -> None:
     assert normalise_roman("kal") != normalise_roman("kab")
 
 
+def test_roman_folding_leaves_numbers_alone() -> None:
+    assert normalise_roman("price 100, 2200 ka order") == "price 100 2200 ka order"
+    assert normalise_roman("100") != normalise_roman("10")
+    assert score("", "", "100 rupaye", "10 rupaye").roman.wer == pytest.approx(1 / 2)
+
+
 def test_rates_of_one_recording() -> None:
     perfect = score("नमस्ते जी।", "नमस्ते जी", "Namaste ji.", "namaste ji")
     assert perfect.rates() == {"wer_script": 0.0, "cer_script": 0.0, "wer_roman": 0.0, "cer_roman": 0.0}
