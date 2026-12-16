@@ -39,8 +39,12 @@ class Settings(BaseSettings):
     migrate_on_start: bool = True
 
     # The engine's published sizes, registered at start if missing (comma-separated registry ids).
-    # The first becomes the default while there is none: what likho-transcription used before.
-    seed_models: str = "faster-whisper/turbo,faster-whisper/large-v3,faster-whisper/medium,faster-whisper/small"
+    # The first becomes the default while there is none: what likho-transcription used before. The openai/ ones
+    # are offered but work only where the transcription service has an OpenAI key (the audio goes to OpenAI).
+    seed_models: str = (
+        "faster-whisper/turbo,faster-whisper/large-v3,faster-whisper/medium,faster-whisper/small,"
+        "openai/gpt-4o-transcribe,openai/gpt-4o-mini-transcribe"
+    )
 
     # likho-transcription: the lines of corrected transcripts (audio spans and both layers).
     transcription_grpc_addr: str = "localhost:5020"

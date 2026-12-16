@@ -31,6 +31,14 @@ KNOWN = {
     "faster-whisper/medium": "Whisper medium (CTranslate2): smaller and faster, less accurate on Hinglish",
     "faster-whisper/small": "Whisper small (CTranslate2): for a machine without much memory",
     "faster-whisper/base": "Whisper base (CTranslate2): for trying things out",
+    "openai/gpt-4o-transcribe": (
+        "OpenAI GPT-4o transcribe: the call's audio is sent to OpenAI. "
+        "Needs OPENAI_API_KEY on the transcription service; without it the local default is used"
+    ),
+    "openai/gpt-4o-mini-transcribe": (
+        "OpenAI GPT-4o mini transcribe: cheaper and faster; the audio is sent to OpenAI. "
+        "Needs OPENAI_API_KEY on the transcription service"
+    ),
 }
 
 
